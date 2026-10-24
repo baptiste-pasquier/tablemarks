@@ -281,6 +281,21 @@ describe('RestaurantDetail', () => {
     expect(screen.queryByRole('group', { name: 'Also' })).not.toBeInTheDocument()
   })
 
+  it('adding then removing a tag from the detail persists', async () => {
+    const r = await createRestaurant({ name: 'X', lat: 1, lng: 1, cuisine: 'pizza' })
+    render(<RestaurantDetail restaurantId={r.id} onClose={vi.fn()} onDeleted={vi.fn()} />)
+    const user = userEvent.setup()
+
+    const row = within(await screen.findByRole('group', { name: 'Also' }))
+    await user.click(row.getByRole('button', { name: 'Add' }))
+    await user.click(row.getByRole('button', { name: 'Other…' }))
+    await user.type(row.getByLabelText('Other category'), 'Bao{Enter}')
+    await waitFor(async () => expect((await getRestaurant(r.id))?.tags).toEqual(['Bao']))
+
+    await user.click(await row.findByRole('button', { name: 'Remove Bao' }))
+    await waitFor(async () => expect((await getRestaurant(r.id))?.tags).toBeUndefined())
+  })
+
   it('promotes the first tag when the category is cleared', async () => {
     const r = await createRestaurant({
       name: 'X',
