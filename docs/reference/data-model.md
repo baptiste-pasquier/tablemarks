@@ -105,14 +105,15 @@ The v3 upgrade adds no store: it rewrites a visit `date` of `''`, which a client
 
 ## Local ↔ PocketBase mapping
 
-The IndexedDB model and the PocketBase schema differ in four places; `src/sync/mappers.ts` translates between them:
+The IndexedDB model and the PocketBase schema differ in five places; `src/sync/mappers.ts` translates between them:
 
-| Local (IndexedDB)          | Remote (PocketBase)     | Why                                                                                        |
-| -------------------------- | ----------------------- | ------------------------------------------------------------------------------------------ |
-| `updated`                  | `syncedAt`              | PocketBase reserves `updated` as a system autodate field it overwrites on save.            |
-| `restaurantId` (on visits) | `restaurant` (relation) | PocketBase models the link as a relation.                                                  |
-| —                          | `owner`                 | Set on push to the signed-in user; absent locally (no-account mode has no owner).          |
-| `date: null` (on visits)   | `date: ''`              | PocketBase stores an empty text, not `null`; `''` or an absent value reads back as `null`. |
+| Local (IndexedDB)              | Remote (PocketBase)     | Why                                                                                                                                   |
+| ------------------------------ | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `updated`                      | `syncedAt`              | PocketBase reserves `updated` as a system autodate field it overwrites on save.                                                       |
+| `restaurantId` (on visits)     | `restaurant` (relation) | PocketBase models the link as a relation.                                                                                             |
+| —                              | `owner`                 | Set on push to the signed-in user; absent locally (no-account mode has no owner).                                                     |
+| `date: null` (on visits)       | `date: ''`              | PocketBase stores an empty text, not `null`; `''` or an absent value reads back as `null`.                                            |
+| `tags` absent (on restaurants) | `tags: []` or `null`    | A push sends `[]` so the update clears the stored list; PocketBase returns an empty `json` field as `null`. Both read back as absent. |
 
 `osm` is a `json` field on both sides; the incoming value is validated by `readOsmSnapshot`, which drops unknown keys.
 
