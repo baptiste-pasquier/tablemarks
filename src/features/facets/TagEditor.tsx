@@ -66,7 +66,6 @@ export function TagEditor({
             <ToggleChip
               key={tag}
               shape="pill"
-              active={false}
               tint={cuisinePillTokens(tag)}
               aria-label={t('tagEditor.removeAria', { name })}
               onClick={() => onChange(tags.filter((other) => other !== tag))}

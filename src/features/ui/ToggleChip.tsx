@@ -100,7 +100,11 @@ export function ToggleChip({
   shape: ToggleChipShape
   /** Pill only: see {@link PILL_SIZE}. A segment keeps SortBar's own sizing. */
   size?: ToggleChipSize
-  active: boolean
+  /**
+   * The pressed state, announced as `aria-pressed`. Omitted, the chip is a plain button that wears
+   * the unselected look, e.g. a tag chip whose click removes it.
+   */
+  active?: boolean
   /**
    * Surface + text classes for the selected state, replacing the brand fill. A chip that filters
    * for a colored thing wears that thing's color when selected, so the row of verdict chips reads
@@ -136,7 +140,7 @@ export function ToggleChip({
       className={cn(
         chipClass(
           shape,
-          active,
+          active ?? false,
           disabled,
           activeColor ? 'text-white' : activeTone,
           shape === 'pill' && tint !== undefined,
@@ -144,7 +148,7 @@ export function ToggleChip({
         ),
         className,
       )}
-      style={chipStyle(active, shape === 'pill' ? tint : undefined, activeColor)}
+      style={chipStyle(active ?? false, shape === 'pill' ? tint : undefined, activeColor)}
     >
       {children}
     </button>

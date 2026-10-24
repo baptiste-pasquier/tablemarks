@@ -41,6 +41,8 @@ describe('TagEditor', () => {
     expect(screen.getByRole('group', { name: 'Also' })).toBeInTheDocument()
     const chip = screen.getByRole('button', { name: 'Remove Italian' })
     expect(chip).toHaveTextContent('Italian')
+    // A remove action, not a toggle: no pressed state to announce.
+    expect(chip).not.toHaveAttribute('aria-pressed')
     await user.click(chip)
 
     expect(onChange).toHaveBeenCalledWith([])
