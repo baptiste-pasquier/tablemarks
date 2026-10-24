@@ -29,6 +29,7 @@ lat, lng                      number | null  (null while a short link resolves)
 address?                      reverse-geocoded from coordinates
 mapsUrl?                       the pasted Google Maps link
 cuisine?                       a curated key (an OpenStreetMap value: french, bakery…) or free text
+tags?                          secondary categories, same stored form as `cuisine` (below)
 note?                          free text (e.g. why you saved a to-try place)
 osm?                           read-only OpenStreetMap snapshot (below), replaced whole on refresh
 pending                       provisional record awaiting coordinate resolution
@@ -45,6 +46,16 @@ them, `street`, `postcode`, `city`, `suburb`, `quarter`, `openingHours` (the raw
 edited, and always replaced whole. The short zone ("Paris 11e"), the compact address and the open
 state are derived from it at render. It is one PocketBase `json` field; an empty field reads as
 absent, a malformed one as absent on sync and as a rejected file on import.
+
+### Tags
+
+`tags` is a list of secondary categories, each stored the way `cuisine` is (a curated key or the
+custom name as typed). `cuisinePatch` keeps four invariants: no tag resolves to the main
+category, no two tags resolve to the same key (first wins, order kept), an empty list is stored
+as absent rather than `[]`, and clearing the main category promotes the first tag. On the wire it
+is a `json` field and an absent list is sent as `[]`, so a push clears the old value; an empty,
+`null` or malformed value reads back as absent (`readTags`), and a malformed list in an import
+file is a rejected file.
 
 ## Visit
 
@@ -104,4 +115,4 @@ Verdict strings coming back from PocketBase are runtime-validated against the kn
 
 ## Export file
 
-The export file (`src/sync/portability/schema.ts`) is schema v2, where a visit's `date` may be `null`. A v1 file still imports, with a `''` visit `date` or `latestVisitDate` read as `null`; an app still on v1 refuses a v2 file as too new.
+The export file (`src/sync/portability/schema.ts`) is schema v3, where a restaurant may carry `tags`. A v2 file still imports as is, and a v1 file with a `''` visit `date` or `latestVisitDate` read as `null`; an app on an older version refuses a v3 file as too new. In v2 a visit's `date` may be `null`.

@@ -146,4 +146,19 @@ describe('mappers', () => {
     const remote = { ...restaurantToRemote(restaurant, 'user1'), osm: { type: 'area', id: 'x' } }
     expect(restaurantFromRemote(remote).osm).toBeUndefined()
   })
+
+  it('sends tags, and an empty list when there are none so PocketBase clears them', () => {
+    expect(restaurantToRemote({ ...restaurant, tags: ['italian'] }, 'user1').tags).toEqual([
+      'italian',
+    ])
+    expect(restaurantToRemote(restaurant, 'user1').tags).toEqual([])
+  })
+
+  it('reads tags back, and anything empty or malformed as no tags', () => {
+    const remote = restaurantToRemote(restaurant, 'user1')
+    expect(restaurantFromRemote({ ...remote, tags: ['italian'] }).tags).toEqual(['italian'])
+    for (const tags of [null, [], 'italian', [1]]) {
+      expect(restaurantFromRemote({ ...remote, tags }).tags).toBeUndefined()
+    }
+  })
 })

@@ -45,6 +45,43 @@ describe('parseImport', () => {
     return JSON.stringify(base)
   }
 
+  function withTags(tags: unknown, schemaVersion = EXPORT_SCHEMA_VERSION): string {
+    const base = JSON.parse(envelope({ schemaVersion })) as {
+      records: { restaurants: Record<string, unknown>[] }
+    }
+    base.records.restaurants[0].tags = tags
+    return JSON.stringify(base)
+  }
+
+  it('imports the tags of a v3 file', () => {
+    const res = parseImport(withTags(['italian']))
+    expect(res).toMatchObject({ ok: true, records: { restaurants: [{ tags: ['italian'] }] } })
+  })
+
+  it('imports a v2 file without tags', () => {
+    const res = parseImport(envelope({ schemaVersion: 2 }))
+    expect(res).toMatchObject({ ok: true })
+    expect(res.ok && res.records.restaurants[0].tags).toBeUndefined()
+  })
+
+  it('refuses tags that are not a list of non-empty strings', () => {
+    expect(parseImport(withTags('italian'))).toEqual({
+      ok: false,
+      error: { code: 'malformed_restaurant' },
+    })
+    expect(parseImport(withTags([1]))).toEqual({
+      ok: false,
+      error: { code: 'malformed_restaurant' },
+    })
+  })
+
+  it('refuses a v4 file as too new', () => {
+    expect(parseImport(envelope({ schemaVersion: 4 }))).toEqual({
+      ok: false,
+      error: { code: 'schema_too_new', schemaVersion: 4 },
+    })
+  })
+
   it('accepts an undated visit', () => {
     const res = parseImport(withVisitDate(null))
     expect(res).toMatchObject({ ok: true, records: { visits: [{ date: null }] } })

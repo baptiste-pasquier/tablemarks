@@ -1,6 +1,7 @@
 import { isLocalDay, normalizeInstant } from '../../lib/dates'
 import {
   readOsmSnapshot,
+  readTags,
   VERDICTS,
   type Restaurant,
   type Verdict,
@@ -10,8 +11,9 @@ import {
 /**
  * Current export file-format version. Distinct from the IndexedDB database version.
  * v2: a visit's `date` may be `null`.
+ * v3: a restaurant may carry tags.
  */
-export const EXPORT_SCHEMA_VERSION = 2
+export const EXPORT_SCHEMA_VERSION = 3
 
 /** Identity guard so a non-Tablemarks JSON file is rejected before any record processing. */
 export const EXPORT_FORMAT = 'tablemarks-export'
@@ -124,6 +126,8 @@ function asRestaurant(x: unknown): Restaurant | null {
   // is refused like any other malformed field.
   const osm = r.osm == null ? undefined : readOsmSnapshot(r.osm)
   if (osm === null) return null
+  const tags = readTags(r.tags)
+  if (tags === null) return null
   return {
     id: r.id,
     name: r.name,
@@ -132,6 +136,7 @@ function asRestaurant(x: unknown): Restaurant | null {
     address: r.address as string | undefined,
     mapsUrl: r.mapsUrl as string | undefined,
     cuisine: r.cuisine as string | undefined,
+    tags,
     note: r.note as string | undefined,
     added: r.added ? normalizeInstant(r.added as string) : (r.added as string | undefined),
     osm,

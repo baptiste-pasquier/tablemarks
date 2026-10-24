@@ -102,6 +102,18 @@ export function readOsmSnapshot(x: unknown): OsmSnapshot | null {
   return snapshot
 }
 
+/**
+ * The one reader of tags that crossed a boundary (a PocketBase row, an import file). Empty or
+ * absent reads as `undefined` (the stored form of no tags), a list of non-empty strings as a
+ * copy, anything else as `null` (malformed).
+ */
+export function readTags(x: unknown): string[] | undefined | null {
+  if (x === undefined || x === null) return undefined
+  if (!Array.isArray(x)) return null
+  if (!x.every((t) => typeof t === 'string' && t !== '')) return null
+  return x.length === 0 ? undefined : [...(x as string[])]
+}
+
 export interface Restaurant extends SyncFields {
   name: string
   /** null until coordinates resolve (provisional records). */
