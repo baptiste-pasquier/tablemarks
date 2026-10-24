@@ -19,6 +19,36 @@ const labelIn = (table: Record<string, string>) => (value: string) => table[valu
 const places = (...cuisines: Array<string | undefined>) => cuisines.map((cuisine) => ({ cuisine }))
 
 describe('rankCuisines', () => {
+  it('counts a tag as a place carrying that category', () => {
+    const ranked = rankCuisines(
+      [{ cuisine: 'pizza', tags: ['italian'] }, { cuisine: 'italian' }],
+      labelIn(EN),
+      'en',
+      false,
+    )
+    expect(ranked.map((c) => [c.key, c.count])).toEqual([
+      ['italian', 2],
+      ['pizza', 1],
+    ])
+  })
+
+  it('counts a place once per category even when a tag spells the main differently', () => {
+    const ranked = rankCuisines(
+      [{ cuisine: 'italian', tags: ['Italien'] }],
+      labelIn(EN),
+      'en',
+      false,
+    )
+    expect(ranked.map((c) => [c.key, c.count])).toEqual([['italian', 1]])
+  })
+
+  it('ranks a tag-only custom name with its value as first seen', () => {
+    const ranked = rankCuisines([{ tags: ['Poke Bowl'] }], labelIn(EN), 'en', false)
+    expect(ranked).toHaveLength(1)
+    expect(ranked[0].value).toBe('Poke Bowl')
+    expect(ranked[0].count).toBe(1)
+  })
+
   it('orders used categories by place count, most first', () => {
     const ranked = rankCuisines(places('french', 'bakery', 'bakery'), labelIn(EN), 'en', false)
     expect(ranked.map((c) => [c.key, c.count])).toEqual([

@@ -126,3 +126,25 @@ describe('activeFilterCount', () => {
     expect(activeFilterCount({ ...emptyFilter(), cuisines: new Set([UNCATEGORIZED]) })).toBe(1)
   })
 })
+
+describe('matches — tags', () => {
+  const cuisinesOf = (...v: string[]) => ({ ...emptyFilter(), cuisines: new Set(v) })
+
+  it('finds a place through its main category or any of its tags', () => {
+    const place = r({ id: 'a', cuisine: 'pizza', tags: ['italian'] })
+    expect(matches(place, cuisinesOf('italian'))).toBe(true)
+    expect(matches(place, cuisinesOf('pizza'))).toBe(true)
+    expect(matches(place, cuisinesOf('thai'))).toBe(false)
+  })
+
+  it('a place with tags but no main category is uncategorized and still found by its tag', () => {
+    const place = r({ id: 'a', tags: ['italian'] })
+    expect(matches(place, cuisinesOf(UNCATEGORIZED))).toBe(true)
+    expect(matches(place, cuisinesOf('italian'))).toBe(true)
+  })
+
+  it('a place with a main category is not uncategorized, whatever its tags', () => {
+    const place = r({ id: 'a', cuisine: 'pizza', tags: ['italian'] })
+    expect(matches(place, cuisinesOf(UNCATEGORIZED))).toBe(false)
+  })
+})

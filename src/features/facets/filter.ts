@@ -1,4 +1,5 @@
 import { resolveCuisine } from './cuisineCatalog'
+import { cuisineKeysOf } from './cuisineTags'
 import { statusOf, type RestaurantStatus, type Verdict } from '../../types/models'
 import type { Restaurant } from '../../types/models'
 
@@ -29,17 +30,18 @@ export function activeFilterCount(f: FacetFilter): number {
   return f.cuisines.size + f.statuses.size + f.verdicts.size
 }
 
-/** A place's category as a filter key: its resolved key, or the uncategorized sentinel. */
-function cuisineKey(r: Pick<Restaurant, 'cuisine'>): string {
-  return resolveCuisine(r.cuisine)?.key ?? UNCATEGORIZED
+/** The cuisine facet: any of the place's category keys is selected, or "no category" is. */
+function matchesCuisine(r: Restaurant, selected: ReadonlySet<string>): boolean {
+  if (selected.has(UNCATEGORIZED) && resolveCuisine(r.cuisine) === null) return true
+  return cuisineKeysOf(r).some((key) => selected.has(key))
 }
 
 /** Pure facet predicate: AND across facets, OR within each (empty facet = no constraint). */
 export function matches(r: Restaurant, f: FacetFilter): boolean {
-  // `cuisineKey` and the stored set are both resolved category keys (see `resolveCuisine`;
-  // UNCATEGORIZED for no cuisine), so the lookup is O(1) and folds case, accents and translated
-  // names without per-call array allocation.
-  if (f.cuisines.size > 0 && !f.cuisines.has(cuisineKey(r))) return false
+  // A place's keys (main category first, then its tags) and the stored set are both resolved
+  // category keys (see `resolveCuisine`), so each lookup is O(1) and folds case, accents and
+  // translated names. UNCATEGORIZED means no main category, whatever the tags.
+  if (f.cuisines.size > 0 && !matchesCuisine(r, f.cuisines)) return false
   if (f.statuses.size > 0 && !f.statuses.has(statusOf(r))) return false
   if (f.verdicts.size > 0 && (!r.latestVerdict || !f.verdicts.has(r.latestVerdict))) return false
   return true

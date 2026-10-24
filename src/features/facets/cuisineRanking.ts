@@ -1,4 +1,5 @@
 import { CUISINE_CATALOG, resolveCuisine } from './cuisineCatalog'
+import { tagValues, type CategorySource } from './cuisineTags'
 
 /** One category as a surface lists it. */
 export interface RankedCuisine {
@@ -17,22 +18,26 @@ export interface RankedCuisine {
  * With `includeUnused`, curated categories no place carries follow, alphabetically.
  */
 export function rankCuisines(
-  restaurants: ReadonlyArray<{ cuisine?: string | null }>,
+  restaurants: ReadonlyArray<CategorySource>,
   labelOf: (value: string) => string,
   locale: string,
   includeUnused: boolean,
 ): RankedCuisine[] {
   const byKey = new Map<string, RankedCuisine>()
   for (const r of restaurants) {
-    const resolved = resolveCuisine(r.cuisine)
-    if (!resolved) continue
-    const entry = byKey.get(resolved.key)
-    if (entry) {
-      entry.count++
-      continue
+    const counted = new Set<string>()
+    for (const raw of [r.cuisine, ...tagValues(r)]) {
+      const resolved = resolveCuisine(raw)
+      if (!resolved || counted.has(resolved.key)) continue
+      counted.add(resolved.key)
+      const entry = byKey.get(resolved.key)
+      if (entry) {
+        entry.count++
+        continue
+      }
+      const value = resolved.kind === 'curated' ? resolved.key : resolved.label
+      byKey.set(resolved.key, { key: resolved.key, value, label: labelOf(value), count: 1 })
     }
-    const value = resolved.kind === 'curated' ? resolved.key : resolved.label
-    byKey.set(resolved.key, { key: resolved.key, value, label: labelOf(value), count: 1 })
   }
   const byLabel = (a: RankedCuisine, b: RankedCuisine) => a.label.localeCompare(b.label, locale)
   const used = [...byKey.values()].sort((a, b) => b.count - a.count || byLabel(a, b))
