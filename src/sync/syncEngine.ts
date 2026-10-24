@@ -79,8 +79,13 @@ export async function fullSync(remote: RemoteStore): Promise<SyncOutcome> {
   }
   // Pairs already in agreement (Fix 1): never written or pushed, so the loops above never touch
   // them — without this, a record synced before `syncedUpdated` existed reads as pending forever.
+  const remoteTagsById = new Map(remoteR.map((rec) => [rec.id, rec.tags]))
   for (const rec of r.noop) {
-    if (rec.syncedUpdated !== rec.updated) await markRestaurantSynced(rec.id, rec.updated)
+    // Equal `updated` is the same version, so tags present only remotely were dropped by a build
+    // that predates them: restore them, or this device's next edit pushes them away for everyone.
+    const remoteTags = remoteTagsById.get(rec.id)
+    if (!rec.tags && remoteTags?.length) await restoreDroppedTags(rec.id, rec.updated, remoteTags)
+    else if (rec.syncedUpdated !== rec.updated) await markRestaurantSynced(rec.id, rec.updated)
   }
 
   const [localV, remoteV] = await Promise.all([allVisitsForSync(), remote.listVisits()])
@@ -106,6 +111,21 @@ export async function fullSync(remote: RemoteStore): Promise<SyncOutcome> {
     visitsWritten: v.toWriteLocal.length,
     visitsPushed: v.toPush.length,
   }
+}
+
+/**
+ * Writes back the tags an older client dropped, stamped synced in the same write, with no
+ * `updated` bump: a repair of this version, not an edit. Skipped if a local edit landed since.
+ */
+async function restoreDroppedTags(id: string, updated: string, tags: string[]): Promise<void> {
+  await mutateRestaurant(
+    id,
+    (current) =>
+      current?.updated === updated && !current.tags
+        ? { ...current, tags, syncedUpdated: updated }
+        : undefined,
+    'store',
+  )
 }
 
 /** PocketBase-backed RemoteStore. Upserts use the client id so reconcile merges, never duplicates. */

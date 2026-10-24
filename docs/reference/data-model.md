@@ -57,6 +57,11 @@ is a `json` field and an absent list is sent as `[]`, so a push clears the old v
 `null` or malformed value reads back as absent (`readTags`), and a malformed list in an import
 file is a rejected file.
 
+A device that ran a build predating tags may hold a record with the same `updated` as
+PocketBase's but no tags. When the two sides agree on `updated`, the local copy has no tags and
+the remote one has some, a sync writes the remote tags locally without bumping `updated`, so the
+next push does not clear them ([journal entry](../journal/solutions/database-issues/old-client-dropped-tags-wiped-on-next-push.md)).
+
 ## Visit
 
 ```

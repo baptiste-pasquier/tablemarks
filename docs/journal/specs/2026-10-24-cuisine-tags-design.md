@@ -129,6 +129,10 @@ them. `asRestaurant` accepts `tags` absent, or an array of strings; any other sh
 omits it, and PocketBase keeps the stored value. Their category changes bypass `cuisinePatch`,
 which section 1's tolerant readers absorb. Accepted, not handled: single-user app, transient.
 
+**Amendment (2026-10-25).** Once such a device updates, its copy keeps no tags at the same
+`updated` and its next push would clear them, so a sync restores the remote tags on an equal
+`updated` (`docs/journal/solutions/database-issues/old-client-dropped-tags-wiped-on-next-push.md`).
+
 ## 5. Testing
 
 Unit and component tests, written first:
