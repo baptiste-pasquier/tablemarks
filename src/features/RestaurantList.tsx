@@ -4,6 +4,7 @@ import { StatusBadge } from './StatusBadge'
 import { badgeState } from './display'
 import { cuisineAvatarBackground, cuisinePillTokens, emojiForCuisine } from './facets/cuisines'
 import { cuisineLabel } from './facets/cuisineCatalog'
+import { tagValues } from './facets/cuisineTags'
 import { OpenStateText } from './places/OpenStateText'
 import { useNow } from './places/useNow'
 import { shortZone } from './places/placeDisplay'
@@ -45,6 +46,7 @@ export function RestaurantList({
       {items.map((r) => {
         const visited = badgeState(r).kind === 'visited'
         const distanceLabel = distanceLabelFor(currentPosition, r)
+        const tags = tagValues(r)
         const zone = r.osm && shortZone(r.osm, t, i18n.language)
         const openState = r.osm ? openStateOf(r.osm.openingHours, now) : null
         return (
@@ -84,6 +86,11 @@ export function RestaurantList({
                       style={{ color: cuisinePillTokens(r.cuisine).color }}
                     >
                       {cuisineLabel(r.cuisine, t)}
+                      {tags.length > 0 && (
+                        <span className="font-normal text-gray-600">
+                          , {tags.map((tag) => cuisineLabel(tag, t)).join(', ')}
+                        </span>
+                      )}
                     </span>
                     {visited && (
                       <>

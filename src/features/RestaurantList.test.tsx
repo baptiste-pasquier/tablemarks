@@ -100,6 +100,20 @@ describe('RestaurantList', () => {
     expect(cuisine.parentElement).not.toBe(name.parentElement)
   })
 
+  it("shows a place's tags after its category on the category line", () => {
+    render(
+      <RestaurantList
+        items={[r({ id: 'a', name: 'Place A', cuisine: 'pizza', tags: ['italian', 'bar'] })]}
+      />,
+    )
+    expect(screen.getByText('Pizza').textContent).toBe('Pizza, Italian, Bar')
+  })
+
+  it('shows the category alone, with no trailing comma, for a place without tags', () => {
+    render(<RestaurantList items={[r({ id: 'a', name: 'Place A', cuisine: 'pizza' })]} />)
+    expect(screen.getByText('Pizza').textContent).toBe('Pizza')
+  })
+
   it('puts the distance at the end of the cuisine line, behind a decorative pin icon', () => {
     render(
       <RestaurantList
