@@ -45,6 +45,8 @@ The demo runs with no backend, so there is no sign-in and no sync — and short 
 - 🗺️ **Map & List**: Every place on a map beside the list, sorted by distance or by date
 - 🏷️ **Filters**: Narrow the list and the map by category (cuisine, bakery, bar…), status and
   verdict
+- 🍽️ **Tags**: Give a place a main category plus optional secondary ones (a pizzeria that is also
+  a bar), shown on its tile and matched by the category filter
 - 🎲 **Where to Eat?**: Pick a place to try, or one worth going back to, near the map's center
 - 🔐 **Authentication**: Optional Google sign-in -- no account is needed to start
 - ☁️ **Cloud Sync**: Signed-in devices sync through PocketBase; signing out erases this device's data, after sending what is pending

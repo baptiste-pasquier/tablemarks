@@ -69,11 +69,17 @@ An orthogonal dimension a Restaurant can be filtered by. The facets are Cuisine,
 
 ### Cuisine
 
-A Restaurant's single optional category, labelled "Category" in the interface: a cuisine
+A Restaurant's one optional main category, plus optional Tags, labelled "Category" in the interface: a cuisine
 (French, Indian) or a kind of place (bakery, bar). A curated category is stored as its
 OpenStreetMap key and shown in the reader's language; a free-typed one is stored as typed. Each
 category maps to one color, shared by its map marker and its filter chip, and curated categories
 of one family share a hue; a Restaurant with no category is "uncategorized."
+
+### Tag
+
+A secondary category of a Restaurant, drawn from the same set as its Cuisine (a pizzeria that is
+also a bar). The Cuisine filter matches a Restaurant through its main category or any of its
+Tags. A Tag never sets the color or the emoji — those stay the main category's.
 
 ### Short zone
 
