@@ -27,6 +27,7 @@ export function TagEditor({
 }) {
   const { t } = useTranslation()
   const optionsId = useId()
+  const titleId = useId()
   const tags = tagValues(restaurant)
   const taken = new Set(cuisineKeysOf(restaurant))
   // The tag the "Other…" field's last blur added since the list opened: correcting the draft then
@@ -57,9 +58,9 @@ export function TagEditor({
   const { open, triggerRef, toggle } = picker
 
   return (
-    <div role="group" aria-label={t('tagEditor.label')} className="mt-2.5">
+    <div role="group" aria-labelledby={titleId} className="mt-2.5">
       <div className="flex flex-wrap items-center gap-1.5">
-        <Eyebrow>{t('tagEditor.label')}</Eyebrow>
+        <Eyebrow id={titleId}>{t('tagEditor.label')}</Eyebrow>
         {tags.map((tag) => {
           const name = cuisineLabel(tag, t)
           return (

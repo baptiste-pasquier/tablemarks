@@ -38,7 +38,12 @@ describe('TagEditor', () => {
     const user = userEvent.setup()
     render(<TagEditor restaurant={PLACE} options={OPTIONS} onChange={onChange} />)
 
-    expect(screen.getByRole('group', { name: 'Also' })).toBeInTheDocument()
+    // Named by its visible title, so "Also" is read once.
+    const group = screen.getByRole('group', { name: 'Also' })
+    expect(group).not.toHaveAttribute('aria-label')
+    expect(document.getElementById(group.getAttribute('aria-labelledby')!)).toHaveTextContent(
+      'Also',
+    )
     const chip = screen.getByRole('button', { name: 'Remove Italian' })
     expect(chip).toHaveTextContent('Italian')
     // A remove action, not a toggle: no pressed state to announce.

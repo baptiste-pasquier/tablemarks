@@ -16,6 +16,12 @@ describe('Eyebrow', () => {
     )
   })
 
+  it('takes an id, so a group can be labelled by it', () => {
+    render(<Eyebrow id="language-title">Language</Eyebrow>)
+
+    expect(screen.getByText('Language')).toHaveAttribute('id', 'language-title')
+  })
+
   it('renders a span by default', () => {
     render(<Eyebrow>Language</Eyebrow>)
 
