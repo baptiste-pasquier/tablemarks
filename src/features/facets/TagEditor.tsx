@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Plus, X } from 'lucide-react'
 import { cuisinePillTokens, emojiForCuisine } from './cuisines'
@@ -29,14 +29,30 @@ export function TagEditor({
   const optionsId = useId()
   const tags = tagValues(restaurant)
   const taken = new Set(cuisineKeysOf(restaurant))
-  // Skipping a value already held is what makes a draft kept on blur, then confirmed, add once.
+  // The tag the "Other…" field's last blur added since the list opened: correcting the draft then
+  // replaces it, as the category picker replaces its value, instead of adding a second tag.
+  const keptDraft = useRef<string | undefined>(undefined)
+
+  function add(value: string, fromDraft: boolean) {
+    const key = resolveCuisine(value)?.key
+    if (!key) return
+    const kept = keptDraft.current
+    const replaced = fromDraft && kept && tags.includes(kept) ? kept : undefined
+    const rest = tags.filter((tag) => tag !== replaced)
+    // Skipping a value already held is what makes a draft kept on blur, then confirmed, add once.
+    if (value === replaced) return
+    if (cuisineKeysOf({ cuisine: restaurant.cuisine, tags: rest }).includes(key)) return
+    if (fromDraft) keptDraft.current = value
+    onChange(replaced ? tags.map((tag) => (tag === replaced ? value : tag)) : [...tags, value])
+  }
+
   const picker = useCuisinePicker(
     undefined,
     options.filter((option) => !taken.has(option.key)),
     (value) => {
-      const key = resolveCuisine(value)?.key
-      if (value && key && !taken.has(key)) onChange([...tags, value])
+      if (value) add(value, false)
     },
+    (value) => add(value, true),
   )
   const { open, triggerRef, toggle } = picker
 
@@ -70,7 +86,10 @@ export function TagEditor({
           size="xs"
           aria-expanded={open}
           aria-controls={open ? optionsId : undefined}
-          onClick={toggle}
+          onClick={() => {
+            keptDraft.current = undefined
+            toggle()
+          }}
           className="inline-flex items-center gap-1"
         >
           <Plus size={14} strokeWidth={2.4} aria-hidden="true" />

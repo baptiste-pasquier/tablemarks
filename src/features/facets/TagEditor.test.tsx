@@ -90,4 +90,51 @@ describe('TagEditor', () => {
       expect(tags.filter((tag) => tag === 'Bao')).toHaveLength(1)
     }
   })
+
+  it('replaces the tag a blur kept when the draft is corrected', async () => {
+    const onChange = vi.fn()
+    const user = userEvent.setup()
+    render(<Harness onChange={onChange} />)
+
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+    await user.click(screen.getByRole('button', { name: 'Other…' }))
+    const field = screen.getByLabelText('Other category')
+    await user.type(field, 'Boa')
+    await user.click(document.body)
+    await user.clear(field)
+    await user.type(field, 'Bao')
+    await user.click(document.body)
+
+    expect(onChange).toHaveBeenLastCalledWith(['italian', 'Bao'])
+  })
+
+  it('replaces the tag a blur kept when the corrected draft is confirmed', async () => {
+    const onChange = vi.fn()
+    const user = userEvent.setup()
+    render(<Harness onChange={onChange} />)
+
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+    await user.click(screen.getByRole('button', { name: 'Other…' }))
+    const field = screen.getByLabelText('Other category')
+    await user.type(field, 'Boa')
+    await user.click(document.body)
+    await user.clear(field)
+    await user.type(field, 'Bao{Enter}')
+
+    expect(onChange).toHaveBeenLastCalledWith(['italian', 'Bao'])
+  })
+
+  it('keeps the tag a blur kept when an option is picked next', async () => {
+    const onChange = vi.fn()
+    const user = userEvent.setup()
+    render(<Harness onChange={onChange} />)
+
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+    await user.click(screen.getByRole('button', { name: 'Other…' }))
+    await user.type(screen.getByLabelText('Other category'), 'Boa')
+    await user.click(document.body)
+    await user.click(within(optionList()!).getByRole('button', { name: /Thai/ }))
+
+    expect(onChange).toHaveBeenLastCalledWith(['italian', 'Boa', 'thai'])
+  })
 })
