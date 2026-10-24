@@ -92,6 +92,7 @@ export function ToggleChip({
   activeColor,
   tint,
   disabled = false,
+  'aria-label': ariaLabel,
   onClick,
   className = '',
   children,
@@ -119,6 +120,8 @@ export function ToggleChip({
    */
   tint?: ChipTint
   disabled?: boolean
+  /** Names the chip when its content alone would not, e.g. a tag chip whose click removes it. */
+  'aria-label'?: string
   onClick: () => void
   className?: string
   children: ReactNode
@@ -128,6 +131,7 @@ export function ToggleChip({
       type="button"
       disabled={disabled}
       aria-pressed={active}
+      aria-label={ariaLabel}
       onClick={onClick}
       className={cn(
         chipClass(

@@ -129,7 +129,7 @@ export function RestaurantDetail({
         restaurant={restaurant}
         distanceLabel={distanceLabel}
         options={options}
-        onCuisineChange={(cuisine) => save({ cuisine })}
+        onCategoriesChange={(patch) => save(patch)}
       />
 
       {/* Notes (R5): always visible, directly below the info block. */}

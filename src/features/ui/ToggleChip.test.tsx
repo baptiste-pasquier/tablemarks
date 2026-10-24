@@ -253,4 +253,13 @@ describe('ToggleChip', () => {
       expect(onClick).not.toHaveBeenCalled()
     })
   })
+
+  it('takes an accessible name in place of its content, for a chip whose action the text omits', () => {
+    render(
+      <ToggleChip shape="pill" active={false} aria-label="Remove Thai" onClick={vi.fn()}>
+        Thai
+      </ToggleChip>,
+    )
+    expect(screen.getByRole('button', { name: 'Remove Thai' })).toHaveTextContent('Thai')
+  })
 })
