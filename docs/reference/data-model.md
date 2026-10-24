@@ -121,4 +121,4 @@ Verdict strings coming back from PocketBase are runtime-validated against the kn
 
 ## Export file
 
-The export file (`src/sync/portability/schema.ts`) is schema v3, where a restaurant may carry `tags`. A v2 file still imports as is, and a v1 file with a `''` visit `date` or `latestVisitDate` read as `null`; an app on an older version refuses a v3 file as too new. In v2 a visit's `date` may be `null`.
+The export file (`src/sync/portability/schema.ts`) is versioned. A v1 file imports with a `''` visit `date` or `latestVisitDate` read as `null`. In v2 a visit's `date` may be `null`, and a v2 file imports as is. The current version, v3, lets a restaurant carry `tags`; an app on an older version refuses a v3 file as too new.
