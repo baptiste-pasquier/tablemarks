@@ -31,6 +31,14 @@ describe('restaurant repository', () => {
     expect(Number.isNaN(Date.parse(r.added ?? ''))).toBe(false)
   })
 
+  it('stores tags on create and drops them when patched to undefined', async () => {
+    const r = await createRestaurant({ name: 'A', tags: ['italian'] })
+    expect((await getRestaurant(r.id))?.tags).toEqual(['italian'])
+    const after = await updateRestaurant(r.id, { tags: undefined })
+    expect(after.tags).toBeUndefined()
+    expect((await getRestaurant(r.id))?.tags).toBeUndefined()
+  })
+
   it('bumps updated on edit', async () => {
     const r = await createRestaurant({ name: 'Old', lat: 1, lng: 1 })
     const after = await updateRestaurant(r.id, { name: 'New', cuisine: 'French' })

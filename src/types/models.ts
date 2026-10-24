@@ -111,6 +111,11 @@ export interface Restaurant extends SyncFields {
   mapsUrl?: string
   /** Stored when given; filtering by it is deferred to the faceting layer. */
   cuisine?: string
+  /**
+   * Secondary categories: each resolves, none repeats another or the main `cuisine`, and the list
+   * is absent rather than empty. Write them through `cuisinePatch` to keep that true.
+   */
+  tags?: string[]
   note?: string
   /**
    * ISO timestamp stamped once at creation, never bumped again. Absent on any restaurant created
