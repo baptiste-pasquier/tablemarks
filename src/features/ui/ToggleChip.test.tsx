@@ -253,4 +253,24 @@ describe('ToggleChip', () => {
       expect(onClick).not.toHaveBeenCalled()
     })
   })
+
+  it('takes an accessible name in place of its content, for a chip whose action the text omits', () => {
+    render(
+      <ToggleChip shape="pill" active={false} aria-label="Remove Thai" onClick={vi.fn()}>
+        Thai
+      </ToggleChip>,
+    )
+    expect(screen.getByRole('button', { name: 'Remove Thai' })).toHaveTextContent('Thai')
+  })
+
+  it('is a plain button, with no pressed state, when active is omitted', () => {
+    render(
+      <ToggleChip shape="pill" aria-label="Remove Thai" onClick={vi.fn()}>
+        Thai
+      </ToggleChip>,
+    )
+    const chip = screen.getByRole('button', { name: 'Remove Thai' })
+    expect(chip).not.toHaveAttribute('aria-pressed')
+    expect(chip).toHaveClass('bg-white')
+  })
 })

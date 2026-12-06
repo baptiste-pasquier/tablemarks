@@ -219,6 +219,47 @@ describe('fullSync', () => {
     expect(after?.syncedUpdated).toBe(r.updated)
   })
 
+  it('restores the tags an older client dropped from a record both sides agree on', async () => {
+    // An older build pulled this version without reading `tags`, so the local copy has the same
+    // `updated` as PocketBase's but no tags — and its next edit would push them away.
+    const r = await createRestaurant({ id: 'r1', name: 'Pizzeria', cuisine: 'pizza' })
+    const remote = new FakeRemote()
+    remote.restaurants.push(
+      remoteRestaurant({ id: 'r1', name: 'Pizzeria', updated: r.updated, tags: ['italian'] }),
+    )
+    const storeFired = vi.fn()
+    const offStore = onStoreChange(storeFired)
+
+    try {
+      await fullSync(remote)
+    } finally {
+      offStore()
+    }
+
+    const after = await getRestaurant('r1')
+    expect(after?.tags).toEqual(['italian'])
+    expect(after?.updated).toBe(r.updated)
+    expect(after?.syncedUpdated).toBe(r.updated)
+    expect(remote.pushedR).toEqual([])
+    expect(storeFired).toHaveBeenCalled()
+  })
+
+  it('leaves an agreed-upon record alone when only the remote copy lacks tags, or both have them', async () => {
+    const tagged = await createRestaurant({ id: 'r1', name: 'A', tags: ['italian'] })
+    const both = await createRestaurant({ id: 'r2', name: 'B', tags: ['italian'] })
+    const remote = new FakeRemote()
+    remote.restaurants.push(
+      remoteRestaurant({ id: 'r1', name: 'A', updated: tagged.updated }),
+      remoteRestaurant({ id: 'r2', name: 'B', updated: both.updated, tags: ['bistro'] }),
+    )
+
+    await fullSync(remote)
+
+    expect((await getRestaurant('r1'))?.tags).toEqual(['italian'])
+    expect((await getRestaurant('r2'))?.tags).toEqual(['italian'])
+    expect(remote.pushedR).toEqual([])
+  })
+
   it('a push failure partway through a batch still marks the records pushed before it as synced', async () => {
     await createRestaurant({ id: 'a1', name: 'A', lat: 1, lng: 1 })
     await createRestaurant({ id: 'b1', name: 'B', lat: 2, lng: 2 })

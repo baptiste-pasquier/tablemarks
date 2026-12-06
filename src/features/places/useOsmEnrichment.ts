@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { isOsmDismissed, dismissOsm } from './osmDismissals'
 import { suggestCategory } from '../facets/osmCategory'
+import { cuisinePatch } from '../facets/cuisineTags'
 import { lookupOsm, matchNear, type GeoCandidate } from '../../capture/geocode'
 import { allRestaurants, updateRestaurant, type RestaurantPatch } from '../../data/restaurants'
 import { hasResolvedCoordinates, type OsmSnapshot, type Restaurant } from '../../types/models'
@@ -73,9 +74,12 @@ export function useOsmEnrichment(restaurant: Restaurant) {
     if (state.kind !== 'proposal' || !state.candidate.osm) return
     const { candidate } = state
     const patch: RestaurantPatch = { osm: candidate.osm }
-    // Only an uncategorized place takes OSM's category: the category is the user's.
+    // Only an uncategorized place takes OSM's category: the category is the user's. Through
+    // `cuisinePatch`, so a tag that repeats it is dropped.
     const suggestion = suggestCategory(candidate)
-    if (!restaurant.cuisine && suggestion) patch.cuisine = suggestion
+    if (!restaurant.cuisine && suggestion) {
+      Object.assign(patch, cuisinePatch(restaurant, { cuisine: suggestion }))
+    }
     setState({ kind: 'busy' })
     await write(patch)
   }

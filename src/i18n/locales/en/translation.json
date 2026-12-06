@@ -274,6 +274,12 @@
     "otherPlaceholder": "Name…",
     "add": "OK"
   },
+  "tagEditor": {
+    "label": "Also",
+    "add": "Add",
+    "groupAria": "Other categories",
+    "removeAria": "Remove {{name}}"
+  },
   "categories": {
     "burger": "Burger",
     "mexican": "Mexican",

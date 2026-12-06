@@ -29,6 +29,7 @@ lat, lng                      number | null  (null while a short link resolves)
 address?                      reverse-geocoded from coordinates
 mapsUrl?                       the pasted Google Maps link
 cuisine?                       a curated key (an OpenStreetMap value: french, bakery…) or free text
+tags?                          secondary categories, same stored form as `cuisine` (below)
 note?                          free text (e.g. why you saved a to-try place)
 osm?                           read-only OpenStreetMap snapshot (below), replaced whole on refresh
 pending                       provisional record awaiting coordinate resolution
@@ -45,6 +46,27 @@ them, `street`, `postcode`, `city`, `suburb`, `quarter`, `openingHours` (the raw
 edited, and always replaced whole. The short zone ("Paris 11e"), the compact address and the open
 state are derived from it at render. It is one PocketBase `json` field; an empty field reads as
 absent, a malformed one as absent on sync and as a rejected file on import.
+
+### Tags
+
+`tags` is a list of secondary categories, each stored the way `cuisine` is (a curated key or the
+custom name as typed). `cuisinePatch` keeps these invariants:
+
+| Case                                  | Rule                                 |
+| ------------------------------------- | ------------------------------------ |
+| Tag resolves to the main category     | Drop the tag.                        |
+| Multiple tags resolve to the same key | Keep the first, preserving order.    |
+| Empty tag list                        | Store it as absent rather than `[]`. |
+| Main category cleared                 | Promote the first tag.               |
+
+On the wire, `tags` is a `json` field; an absent list is sent as `[]` to clear the old value.
+An empty, `null` or malformed remote value reads back as absent (`readTags`). An import accepts
+an absent field or an array of strings, discards empty strings, and rejects any other shape.
+
+A device that ran a build predating tags may hold a record with the same `updated` as
+PocketBase's but no tags. When the two sides agree on `updated`, the local copy has no tags and
+the remote one has some, a sync writes the remote tags locally without bumping `updated`, so the
+next push does not clear them ([journal entry](../journal/solutions/database-issues/old-client-dropped-tags-wiped-on-next-push.md)).
 
 ## Visit
 
@@ -89,14 +111,15 @@ The v3 upgrade adds no store: it rewrites a visit `date` of `''`, which a client
 
 ## Local ↔ PocketBase mapping
 
-The IndexedDB model and the PocketBase schema differ in four places; `src/sync/mappers.ts` translates between them:
+The IndexedDB model and the PocketBase schema differ in five places; `src/sync/mappers.ts` translates between them:
 
-| Local (IndexedDB)          | Remote (PocketBase)     | Why                                                                                        |
-| -------------------------- | ----------------------- | ------------------------------------------------------------------------------------------ |
-| `updated`                  | `syncedAt`              | PocketBase reserves `updated` as a system autodate field it overwrites on save.            |
-| `restaurantId` (on visits) | `restaurant` (relation) | PocketBase models the link as a relation.                                                  |
-| —                          | `owner`                 | Set on push to the signed-in user; absent locally (no-account mode has no owner).          |
-| `date: null` (on visits)   | `date: ''`              | PocketBase stores an empty text, not `null`; `''` or an absent value reads back as `null`. |
+| Local (IndexedDB)              | Remote (PocketBase)     | Why                                                                                                                                   |
+| ------------------------------ | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `updated`                      | `syncedAt`              | PocketBase reserves `updated` as a system autodate field it overwrites on save.                                                       |
+| `restaurantId` (on visits)     | `restaurant` (relation) | PocketBase models the link as a relation.                                                                                             |
+| —                              | `owner`                 | Set on push to the signed-in user; absent locally (no-account mode has no owner).                                                     |
+| `date: null` (on visits)       | `date: ''`              | PocketBase stores an empty text, not `null`; `''` or an absent value reads back as `null`.                                            |
+| `tags` absent (on restaurants) | `tags: []` or `null`    | A push sends `[]` so the update clears the stored list; PocketBase returns an empty `json` field as `null`. Both read back as absent. |
 
 `osm` is a `json` field on both sides; the incoming value is validated by `readOsmSnapshot`, which drops unknown keys.
 
@@ -104,4 +127,4 @@ Verdict strings coming back from PocketBase are runtime-validated against the kn
 
 ## Export file
 
-The export file (`src/sync/portability/schema.ts`) is schema v2, where a visit's `date` may be `null`. A v1 file still imports, with a `''` visit `date` or `latestVisitDate` read as `null`; an app still on v1 refuses a v2 file as too new.
+The export file (`src/sync/portability/schema.ts`) is versioned. A v1 file imports with a `''` visit `date` or `latestVisitDate` read as `null`. In v2 a visit's `date` may be `null`, and a v2 file imports as is. The current version, v3, lets a restaurant carry `tags`; an app on an older version refuses a v3 file as too new.

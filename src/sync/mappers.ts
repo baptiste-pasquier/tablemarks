@@ -1,6 +1,7 @@
 import { normalizeInstant } from '../lib/dates'
 import {
   readOsmSnapshot,
+  readTags,
   VERDICTS,
   type Restaurant,
   type Verdict,
@@ -26,6 +27,8 @@ export interface RemoteRestaurant {
   address?: string
   mapsUrl?: string
   cuisine?: string
+  /** PocketBase `json` field: an empty one comes back as null. */
+  tags?: unknown
   note?: string
   added?: string
   /** PocketBase `json` field: an empty one comes back as null. */
@@ -60,6 +63,8 @@ export function restaurantToRemote(r: Restaurant, owner: string): RemoteRestaura
     address: r.address,
     mapsUrl: r.mapsUrl,
     cuisine: r.cuisine,
+    // Never omitted: the push is an update, and a dropped key would keep PocketBase's old tags.
+    tags: r.tags ?? [],
     note: r.note,
     added: r.added,
     osm: r.osm,
@@ -81,6 +86,7 @@ export function restaurantFromRemote(r: RemoteRestaurant): Restaurant {
     address: r.address,
     mapsUrl: r.mapsUrl,
     cuisine: r.cuisine,
+    tags: readTags(r.tags) ?? undefined,
     note: r.note,
     added: r.added ? normalizeInstant(r.added) : r.added,
     // A malformed row is treated as unmatched, like a drifted verdict is coerced (`asVerdict`).

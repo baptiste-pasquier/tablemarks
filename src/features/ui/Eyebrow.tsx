@@ -10,7 +10,20 @@ const EYEBROW_CLASSES = 'text-xs font-semibold uppercase tracking-wide text-gray
  * `GroupLabel` sub-labels — those use a different, smaller size token and stay a local component
  * (KD6).
  */
-export function Eyebrow({ as = 'span', children }: { as?: 'span' | 'h3'; children: ReactNode }) {
+export function Eyebrow({
+  as = 'span',
+  id,
+  children,
+}: {
+  as?: 'span' | 'h3'
+  /** Lets a group name itself by this title (`aria-labelledby`) instead of repeating it. */
+  id?: string
+  children: ReactNode
+}) {
   const Tag = as
-  return <Tag className={EYEBROW_CLASSES}>{children}</Tag>
+  return (
+    <Tag id={id} className={EYEBROW_CLASSES}>
+      {children}
+    </Tag>
+  )
 }

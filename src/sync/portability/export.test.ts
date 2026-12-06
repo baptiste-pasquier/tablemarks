@@ -83,6 +83,17 @@ describe('exportCollection', () => {
     expect(parsed).toMatchObject({ ok: true, records: { visits: [{ date: null }] } })
   })
 
+  it('says schemaVersion 3 and round-trips tags', () => {
+    const env = buildExport(
+      [restaurant({ id: 'r1', tags: ['italian'] })],
+      [],
+      '2026-06-13T00:00:00Z',
+    )
+    expect(env.schemaVersion).toBe(3)
+    const parsed = parseImport(JSON.stringify(env))
+    expect(parsed).toMatchObject({ ok: true, records: { restaurants: [{ tags: ['italian'] }] } })
+  })
+
   it('includes soft-deleted tombstones for full fidelity', async () => {
     const r = await createRestaurant({ name: 'Gone', lat: 1, lng: 1 })
     await removeRestaurant(r.id)

@@ -273,6 +273,48 @@ describe('RestaurantDetail', () => {
     await waitFor(async () => expect((await getRestaurant(r.id))?.cuisine).toBeUndefined())
   })
 
+  it('offers no tags while the place has no category', async () => {
+    const r = await createRestaurant({ name: 'X', lat: 1, lng: 1 })
+    render(<RestaurantDetail restaurantId={r.id} onClose={vi.fn()} onDeleted={vi.fn()} />)
+
+    await screen.findByRole('button', { name: 'Category: Uncategorized' })
+    expect(screen.queryByRole('group', { name: 'Also' })).not.toBeInTheDocument()
+  })
+
+  it('adding then removing a tag from the detail persists', async () => {
+    const r = await createRestaurant({ name: 'X', lat: 1, lng: 1, cuisine: 'pizza' })
+    render(<RestaurantDetail restaurantId={r.id} onClose={vi.fn()} onDeleted={vi.fn()} />)
+    const user = userEvent.setup()
+
+    const row = within(await screen.findByRole('group', { name: 'Also' }))
+    await user.click(row.getByRole('button', { name: 'Add' }))
+    await user.click(row.getByRole('button', { name: 'Other…' }))
+    await user.type(row.getByLabelText('Other category'), 'Bao{Enter}')
+    await waitFor(async () => expect((await getRestaurant(r.id))?.tags).toEqual(['Bao']))
+
+    await user.click(await row.findByRole('button', { name: 'Remove Bao' }))
+    await waitFor(async () => expect((await getRestaurant(r.id))?.tags).toBeUndefined())
+  })
+
+  it('promotes the first tag when the category is cleared', async () => {
+    const r = await createRestaurant({
+      name: 'X',
+      lat: 1,
+      lng: 1,
+      cuisine: 'pizza',
+      tags: ['italian', 'bar'],
+    })
+    render(<RestaurantDetail restaurantId={r.id} onClose={vi.fn()} onDeleted={vi.fn()} />)
+    const user = userEvent.setup()
+
+    expect(await screen.findByRole('group', { name: 'Also' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Category: Pizza' }))
+    await user.click(screen.getByRole('button', { name: /Pizza/, pressed: true }))
+
+    await waitFor(async () => expect((await getRestaurant(r.id))?.cuisine).toBe('italian'))
+    expect((await getRestaurant(r.id))?.tags).toEqual(['bar'])
+  })
+
   it('pre-fills the notes textarea with an existing note', async () => {
     const r = await createRestaurant({ name: 'Chez Marcel', lat: 1, lng: 1, note: 'Great terrace' })
     render(<RestaurantDetail restaurantId={r.id} onClose={vi.fn()} onDeleted={vi.fn()} />)
@@ -757,6 +799,18 @@ describe('RestaurantDetail', () => {
       await user.click(screen.getByRole('button', { name: 'Yes, complete' }))
       await waitFor(async () => expect((await getRestaurant(r.id))?.osm).toBeDefined())
       expect((await getRestaurant(r.id))?.cuisine).toBe('thai')
+    })
+
+    it('drops a tag the category it takes from OSM repeats', async () => {
+      provide([{ ...MATCH, cuisineTag: 'pizza' }])
+      const r = await openPlace({ tags: ['pizza'] })
+      const user = userEvent.setup()
+      await user.click(screen.getByRole('button', { name: /complete from openstreetmap/i }))
+      await user.click(await screen.findByRole('button', { name: 'Yes, complete' }))
+      await waitFor(async () => expect((await getRestaurant(r.id))?.osm).toBeDefined())
+      const stored = await getRestaurant(r.id)
+      expect(stored?.cuisine).toBe('pizza')
+      expect(stored?.tags).toBeUndefined()
     })
 
     it('hides the offer for good on "Not this one"', async () => {

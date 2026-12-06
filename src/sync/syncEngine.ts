@@ -1,153 +1,15 @@
-import type { Restaurant, Visit } from '../types/models'
-import { allRestaurantsForSync, mutateRestaurant, markRestaurantSynced } from '../data/restaurants'
-import { allVisitsForSync, putVisitRaw, markVisitSynced } from '../data/visits'
-import { recomputeRollup } from '../data/rollup'
-import { onLocalChange, emitStoreChange } from '../data/events'
+import { onLocalChange } from '../data/events'
 import { isOnline, onOnlineChange } from './onlineStatus'
 import { nextRetryDelayMs, classifyFailure, serverAnswered } from './backoff'
 import { recomputePending, setSyncState, getSyncStatus } from './syncStatus'
 import { setBackendReachability } from './backendStatus'
-import { reconcile } from './reconcile'
 import { pb } from './pocketbase'
-import {
-  restaurantFromRemote,
-  restaurantToRemote,
-  visitFromRemote,
-  visitToRemote,
-  type RemoteRestaurant,
-  type RemoteVisit,
-} from './mappers'
 
-/**
- * Remote storage seam. The local IndexedDB store is the durable outbox — offline writes
- * land there and `fullSync` flushes local winners on the next connection, so a reload
- * mid-pending never drops a write. `fullSync` is decoupled from PocketBase via this
- * interface so its reconcile-and-flush logic is testable without a live backend.
- */
-export interface RemoteStore {
-  listRestaurants(): Promise<Restaurant[]>
-  listVisits(): Promise<Visit[]>
-  pushRestaurant(r: Restaurant): Promise<void>
-  pushVisit(v: Visit): Promise<void>
-}
+import { fullSync, type RemoteStore, type SyncOutcome } from './fullSync'
 
-export interface SyncOutcome {
-  restaurantsWritten: number
-  restaurantsPushed: number
-  visitsWritten: number
-  visitsPushed: number
-}
-
-/** Pull remote, reconcile by last-write-wins, write remote winners locally, push local winners. */
-export async function fullSync(remote: RemoteStore): Promise<SyncOutcome> {
-  const [localR, remoteR] = await Promise.all([allRestaurantsForSync(), remote.listRestaurants()])
-  const r = reconcile(localR, remoteR)
-  // The local snapshot `reconcile` actually compared against, per id — used below to detect a
-  // local edit that raced this pull between the snapshot read and the write.
-  const localSnapshotById = new Map(localR.map((rec) => [rec.id, rec]))
-  // Recompute the rollup for every restaurant whose row OR visits we wrote. A pulled row wins LWW
-  // carrying the peer's serialized rollup; the rollup is a local-derived cache, never trusted from
-  // outside, so re-derive it from this device's visits. Keying only on written visits would leave a
-  // pulled row with a stale foreign rollup (the same bug fixed on the import path).
-  const affected = new Set<string>()
-  // Counts pulled rows actually persisted below — distinct from r.toWriteLocal.length, which is
-  // only what reconcile proposed to write (see the conditional-write comment below).
-  let restaurantsWrittenCount = 0
-  for (const rec of r.toWriteLocal) {
-    const snapshotUpdated = localSnapshotById.get(rec.id)?.updated
-    // Single-transaction conditional write (mutateRestaurant): only apply the pulled row if the
-    // record's `updated` still matches the snapshot `reconcile` read it against — otherwise a
-    // local edit landed between the reconcile snapshot and this write, and applying the pull here
-    // would silently clobber that newer local edit. No-op in that case (return unchanged); the
-    // local edit's own emitLocalChange() will trigger the next sync cycle to re-reconcile.
-    // Stamp synced in the same write as the pull — markRestaurantSynced afterward would be a
-    // redundant read-modify-write and a second store-change emit for a record already in hand.
-    const result = await mutateRestaurant(
-      rec.id,
-      (current) =>
-        current?.updated !== snapshotUpdated ? undefined : { ...rec, syncedUpdated: rec.updated },
-      'store',
-    )
-    if (result) {
-      affected.add(rec.id)
-      restaurantsWrittenCount++
-    }
-  }
-  for (const rec of r.toPush) {
-    await remote.pushRestaurant(rec)
-    await markRestaurantSynced(rec.id, rec.updated)
-  }
-  // Pairs already in agreement (Fix 1): never written or pushed, so the loops above never touch
-  // them — without this, a record synced before `syncedUpdated` existed reads as pending forever.
-  for (const rec of r.noop) {
-    if (rec.syncedUpdated !== rec.updated) await markRestaurantSynced(rec.id, rec.updated)
-  }
-
-  const [localV, remoteV] = await Promise.all([allVisitsForSync(), remote.listVisits()])
-  const v = reconcile(localV, remoteV)
-  for (const rec of v.toWriteLocal) {
-    await putVisitRaw({ ...rec, syncedUpdated: rec.updated })
-    affected.add(rec.restaurantId)
-  }
-  for (const rec of v.toPush) {
-    await remote.pushVisit(rec)
-    await markVisitSynced(rec.id, rec.updated)
-  }
-  for (const rec of v.noop) {
-    if (rec.syncedUpdated !== rec.updated) await markVisitSynced(rec.id, rec.updated)
-  }
-
-  for (const restaurantId of affected) await recomputeRollup(restaurantId)
-  if (affected.size > 0) emitStoreChange()
-
-  return {
-    restaurantsWritten: restaurantsWrittenCount,
-    restaurantsPushed: r.toPush.length,
-    visitsWritten: v.toWriteLocal.length,
-    visitsPushed: v.toPush.length,
-  }
-}
-
-/** PocketBase-backed RemoteStore. Upserts use the client id so reconcile merges, never duplicates. */
-export class PocketBaseRemote implements RemoteStore {
-  private readonly owner: string
-
-  constructor(owner: string) {
-    this.owner = owner
-  }
-
-  async listRestaurants(): Promise<Restaurant[]> {
-    const rows = await pb.collection('restaurants').getFullList()
-    return rows.map((row) => restaurantFromRemote(row as unknown as RemoteRestaurant))
-  }
-
-  async listVisits(): Promise<Visit[]> {
-    const rows = await pb.collection('visits').getFullList()
-    return rows.map((row) => visitFromRemote(row as unknown as RemoteVisit))
-  }
-
-  async pushRestaurant(r: Restaurant): Promise<void> {
-    await this.upsert('restaurants', r.id, restaurantToRemote(r, this.owner))
-  }
-
-  async pushVisit(v: Visit): Promise<void> {
-    await this.upsert('visits', v.id, visitToRemote(v, this.owner))
-  }
-
-  private async upsert(collection: string, id: string, body: object): Promise<void> {
-    try {
-      await pb.collection(collection).update(id, body)
-    } catch (err) {
-      // Only a genuine "not found" means the record is new — create it (id is client-supplied).
-      // Any other error (auth, validation, 5xx, network) must surface, not be masked as a create.
-      if ((err as { status?: number })?.status === 404) {
-        await pb.collection(collection).create({ id, ...body })
-      } else {
-        throw err
-      }
-    }
-  }
-}
+export { PocketBaseRemote } from './pocketBaseRemote'
+export { fullSync } from './fullSync'
+export type { RemoteStore, SyncOutcome } from './fullSync'
 
 /** Consecutive non-offline failures at which sync status escalates to 'problem' (KTD2). */
 const ESCALATION_THRESHOLD = 3

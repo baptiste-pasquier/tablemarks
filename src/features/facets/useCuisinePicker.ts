@@ -8,12 +8,14 @@ const PICKER_ROW_SIZE = 8
  * The category picker's state: whether it is open, expanded past its top eight, taking a
  * free-typed name, and the draft of that name. Every exit resets what the next opening should not
  * inherit — a pick or a cancel from the trigger starts again from the top options, not the draft
- * or the expanded list.
+ * or the expanded list. `onDraft`, when given, receives what the "Other…" field hands over (kept
+ * on blur or confirmed) in place of `onChange`, for a caller that treats a draft apart from a pick.
  */
 export function useCuisinePicker(
   value: string | null | undefined,
   options: readonly RankedCuisine[],
   onChange: (cuisine: string | undefined) => void,
+  onDraft: (cuisine: string) => void = onChange,
 ) {
   const [open, setOpen] = useState(false)
   const [expanded, setExpanded] = useState(false)
@@ -32,17 +34,23 @@ export function useCuisinePicker(
     PICKER_ROW_SIZE,
   )
 
-  function pick(next: string | undefined) {
-    onChange(next)
+  function close() {
     setOpen(false)
     setExpanded(false)
     setTyping(false)
     setCustom('')
   }
 
+  function pick(next: string | undefined) {
+    onChange(next)
+    close()
+  }
+
   function submitCustom() {
     const next = storedCuisine(custom)
-    if (next) pick(next)
+    if (!next) return
+    onDraft(next)
+    close()
   }
 
   // Closing from the trigger is a cancel.
@@ -62,7 +70,7 @@ export function useCuisinePicker(
     if (to === triggerRef.current) return
     if (to instanceof Node && groupRef.current?.contains(to)) return
     const next = storedCuisine(custom)
-    if (next) onChange(next)
+    if (next) onDraft(next)
   }
 
   return {

@@ -11,6 +11,7 @@ export interface RestaurantInput {
   address?: string
   mapsUrl?: string
   cuisine?: string
+  tags?: string[]
   note?: string
   osm?: OsmSnapshot
   /** Provisional record awaiting coordinate resolution. */
@@ -21,7 +22,7 @@ export interface RestaurantInput {
 export type RestaurantPatch = Partial<
   Pick<
     Restaurant,
-    'name' | 'lat' | 'lng' | 'address' | 'mapsUrl' | 'cuisine' | 'note' | 'osm' | 'pending'
+    'name' | 'lat' | 'lng' | 'address' | 'mapsUrl' | 'cuisine' | 'tags' | 'note' | 'osm' | 'pending'
   >
 >
 
@@ -34,6 +35,7 @@ export async function createRestaurant(input: RestaurantInput): Promise<Restaura
     address: input.address,
     mapsUrl: input.mapsUrl,
     cuisine: input.cuisine,
+    tags: input.tags,
     note: input.note,
     osm: input.osm,
     pending: input.pending ?? false,

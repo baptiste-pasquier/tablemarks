@@ -1,12 +1,11 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, ChevronUp, Check, Plus } from 'lucide-react'
+import { ChevronDown, ChevronUp } from 'lucide-react'
 import { cuisineAvatarBackground, cuisinePillTokens, emojiForCuisine } from './cuisines'
 import { cuisineLabel } from './cuisineCatalog'
+import { CuisineOptions } from './CuisineOptions'
 import { useCuisinePicker } from './useCuisinePicker'
 import type { RankedCuisine } from './cuisineRanking'
-import { Button } from '../ui/Button'
-import { ToggleChip } from '../ui/ToggleChip'
 import { cn } from '../../lib/cn'
 
 /**
@@ -30,26 +29,8 @@ export function CuisinePicker({
 }) {
   const { t } = useTranslation()
   const optionsId = useId()
-  const {
-    open,
-    expanded,
-    typing,
-    custom,
-    chosen,
-    chosenKey,
-    shown,
-    hiddenCount,
-    triggerRef,
-    groupRef,
-    toggle,
-    pick,
-    submitCustom,
-    keepDraft,
-    setCustom,
-    startTyping,
-    stopTyping,
-    toggleExpanded,
-  } = useCuisinePicker(value, options, onChange)
+  const picker = useCuisinePicker(value, options, onChange)
+  const { open, chosen, triggerRef, toggle } = picker
   const name = cuisineLabel(chosen, t)
 
   return (
@@ -95,83 +76,7 @@ export function CuisinePicker({
       </button>
 
       {open && (
-        <div
-          ref={groupRef}
-          id={optionsId}
-          role="group"
-          aria-label={t('cuisinePicker.optionsAria')}
-          className="mt-2.5 flex flex-wrap gap-1.5"
-        >
-          {shown.map((option) => {
-            const selected = option.key === chosenKey
-            const tokens = cuisinePillTokens(option.value)
-            return (
-              <ToggleChip
-                key={option.key}
-                shape="pill"
-                active={selected}
-                tint={tokens}
-                onClick={() => pick(selected ? undefined : option.value)}
-                className="max-w-full"
-              >
-                <span aria-hidden="true" className="shrink-0">
-                  {emojiForCuisine(option.value)}
-                </span>
-                <span className="min-w-0 truncate">{option.label}</span>
-                {selected && (
-                  <Check size={14} strokeWidth={2.6} aria-hidden="true" className="shrink-0" />
-                )}
-              </ToggleChip>
-            )
-          })}
-          {hiddenCount > 0 && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="xs"
-              aria-expanded={expanded}
-              aria-controls={optionsId}
-              onClick={toggleExpanded}
-            >
-              {expanded ? t('filters.collapse') : t('filters.showMore', { count: hiddenCount })}
-            </Button>
-          )}
-          {typing ? (
-            <span className="flex w-full items-center gap-2">
-              <input
-                autoFocus
-                value={custom}
-                onChange={(e) => setCustom(e.target.value)}
-                onBlur={(e) => keepDraft(e.relatedTarget)}
-                onKeyDown={(e) => {
-                  // Enter also confirms an input method's composition (Japanese, Chinese…): that
-                  // one belongs to the IME, not to this field.
-                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) submitCustom()
-                  // Cancels the typing only: without stopping it, Escape would also close the modal.
-                  if (e.key === 'Escape') {
-                    e.stopPropagation()
-                    stopTyping()
-                  }
-                }}
-                aria-label={t('cuisinePicker.otherAria')}
-                placeholder={t('cuisinePicker.otherPlaceholder')}
-                className="min-w-0 flex-1 rounded-full border-[1.5px] border-gray-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-brand focus:ring-3 focus:ring-brand/15"
-              />
-              <Button variant="primary" className="shrink-0" onClick={submitCustom}>
-                {t('cuisinePicker.add')}
-              </Button>
-            </span>
-          ) : (
-            <button
-              type="button"
-              onClick={startTyping}
-              className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[13px] font-semibold text-brand-strong ring-[1.5px] ring-brand/40 transition ring-inset hover:bg-brand-soft"
-            >
-              <Plus size={14} strokeWidth={2.4} aria-hidden="true" />
-              {t('cuisinePicker.other')}
-            </button>
-          )}
-        </div>
+        <CuisineOptions id={optionsId} label={t('cuisinePicker.optionsAria')} picker={picker} />
       )}
     </div>
   )
