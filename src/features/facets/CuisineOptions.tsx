@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { Check, Plus } from 'lucide-react'
-import { cuisinePillTokens, emojiForCuisine } from './cuisines'
-import type { useCuisinePicker } from './useCuisinePicker'
 import { Button } from '../ui/Button'
 import { ToggleChip } from '../ui/ToggleChip'
+import { cuisinePillTokens, emojiForCuisine } from './cuisines'
+import type { useCuisinePicker } from './useCuisinePicker'
 
 /**
  * The option list of a cuisine picker: ranked pills, "+N more" and the "Other…" field, all read

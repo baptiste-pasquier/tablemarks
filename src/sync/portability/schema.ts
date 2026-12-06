@@ -1,7 +1,6 @@
 import { isLocalDay, normalizeInstant } from '../../lib/dates'
 import {
   readOsmSnapshot,
-  readTags,
   VERDICTS,
   type Restaurant,
   type Verdict,
@@ -126,8 +125,9 @@ function asRestaurant(x: unknown): Restaurant | null {
   // is refused like any other malformed field.
   const osm = r.osm == null ? undefined : readOsmSnapshot(r.osm)
   if (osm === null) return null
-  const tags = readTags(r.tags)
-  if (tags === null) return null
+  if (r.tags !== undefined && (!Array.isArray(r.tags) || !r.tags.every(isString))) return null
+  const tagValues = Array.isArray(r.tags) ? (r.tags as string[]).filter((tag) => tag !== '') : []
+  const tags = tagValues.length > 0 ? tagValues : undefined
   return {
     id: r.id,
     name: r.name,

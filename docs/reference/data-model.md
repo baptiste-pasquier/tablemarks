@@ -50,12 +50,18 @@ absent, a malformed one as absent on sync and as a rejected file on import.
 ### Tags
 
 `tags` is a list of secondary categories, each stored the way `cuisine` is (a curated key or the
-custom name as typed). `cuisinePatch` keeps four invariants: no tag resolves to the main
-category, no two tags resolve to the same key (first wins, order kept), an empty list is stored
-as absent rather than `[]`, and clearing the main category promotes the first tag. On the wire it
-is a `json` field and an absent list is sent as `[]`, so a push clears the old value; an empty,
-`null` or malformed value reads back as absent (`readTags`), and a malformed list in an import
-file is a rejected file.
+custom name as typed). `cuisinePatch` keeps these invariants:
+
+| Case                                  | Rule                                 |
+| ------------------------------------- | ------------------------------------ |
+| Tag resolves to the main category     | Drop the tag.                        |
+| Multiple tags resolve to the same key | Keep the first, preserving order.    |
+| Empty tag list                        | Store it as absent rather than `[]`. |
+| Main category cleared                 | Promote the first tag.               |
+
+On the wire, `tags` is a `json` field; an absent list is sent as `[]` to clear the old value.
+An empty, `null` or malformed remote value reads back as absent (`readTags`). An import accepts
+an absent field or an array of strings, discards empty strings, and rejects any other shape.
 
 A device that ran a build predating tags may hold a record with the same `updated` as
 PocketBase's but no tags. When the two sides agree on `updated`, the local copy has no tags and

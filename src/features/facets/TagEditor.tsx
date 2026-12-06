@@ -1,15 +1,15 @@
 import { useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Plus, X } from 'lucide-react'
-import { cuisinePillTokens, emojiForCuisine } from './cuisines'
-import { cuisineLabel, resolveCuisine } from './cuisineCatalog'
 import { CuisineOptions } from './CuisineOptions'
-import { cuisineKeysOf, tagValues, type CategorySource } from './cuisineTags'
-import { useCuisinePicker } from './useCuisinePicker'
-import type { RankedCuisine } from './cuisineRanking'
 import { Button } from '../ui/Button'
 import { Eyebrow } from '../ui/Eyebrow'
 import { ToggleChip } from '../ui/ToggleChip'
+import { cuisinePillTokens, emojiForCuisine } from './cuisines'
+import { cuisineLabel, resolveCuisine } from './cuisineCatalog'
+import { cuisineKeysOf, tagValues, type CategorySource } from './cuisineTags'
+import { useCuisinePicker } from './useCuisinePicker'
+import type { RankedCuisine } from './cuisineRanking'
 
 /**
  * A place's secondary categories: one tinted chip per tag, whose click removes it, then "Add",

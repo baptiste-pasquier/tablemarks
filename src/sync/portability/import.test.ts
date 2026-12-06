@@ -64,7 +64,7 @@ describe('parseImport', () => {
     expect(res.ok && res.records.restaurants[0].tags).toBeUndefined()
   })
 
-  it('refuses tags that are not a list of non-empty strings', () => {
+  it('refuses tags that are not a list of strings', () => {
     expect(parseImport(withTags('italian'))).toEqual({
       ok: false,
       error: { code: 'malformed_restaurant' },
@@ -72,6 +72,20 @@ describe('parseImport', () => {
     expect(parseImport(withTags([1]))).toEqual({
       ok: false,
       error: { code: 'malformed_restaurant' },
+    })
+  })
+
+  it('rejects null tags in an import', () => {
+    expect(parseImport(withTags(null))).toEqual({
+      ok: false,
+      error: { code: 'malformed_restaurant' },
+    })
+  })
+
+  it('accepts empty strings without losing valid tags on sync', () => {
+    expect(parseImport(withTags(['', 'italian']))).toMatchObject({
+      ok: true,
+      records: { restaurants: [{ tags: ['italian'] }] },
     })
   })
 
